@@ -25,7 +25,8 @@ let menuItems = [];
 let cart = [];
 let activeCategory = "الكل";
 
-document.getElementById("year").textContent = new Date().getFullYear();
+const yearEl = document.getElementById("year");
+if (yearEl) yearEl.textContent = new Date().getFullYear();
 const money = n => new Intl.NumberFormat("ar-IQ").format(Number(n || 0)) + " د.ع";
 const esc = value => String(value ?? "").replace(/[&<>"']/g, ch => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]));
 function toast(message) {
@@ -390,9 +391,19 @@ async function route() {
   if (parts[0] === "store" && parts[1]) { await publicStore(parts[1]); return; }
   shell('<section class="section"><div class="wrap"><div class="panel">الصفحة غير موجودة.</div></div></section>');
 }
-document.getElementById("navLogin").onclick = () => go("/login");
-document.getElementById("navRegister").onclick = () => go("/register");
+// اربط أزرار شريط التنقل إذا كانت موجودة في index.html؛ لا توقف بقية التطبيق إذا غاب أحدها.
+const navLogin = document.getElementById("navLogin");
+const navRegister = document.getElementById("navRegister");
+if (navLogin) navLogin.addEventListener("click", event => { event.preventDefault(); go("/login"); });
+if (navRegister) navRegister.addEventListener("click", event => { event.preventDefault(); go("/register"); });
 window.addEventListener("hashchange", route);
-onAuthStateChanged(auth, user => { currentUser = user; if (routeParts()[0] === "dashboard") dashboard(); });
-route();
+onAuthStateChanged(auth, user => {
+  currentUser = user;
+  if (routeParts()[0] === "dashboard") dashboard();
+});
+// عرض الصفحة الحالية بعد تحميل الملف.
+route().catch(error => {
+  console.error("خطأ أثناء فتح الصفحة:", error);
+  if (appEl) appEl.innerHTML = `<section class="section"><div class="wrap"><div class="panel">تعذر فتح الصفحة. حدّث الموقع وتأكد من اتصال الإنترنت.</div></div></section>`;
+});
 if ("serviceWorker" in navigator) window.addEventListener("load", () => navigator.serviceWorker.register("./sw.js").catch(() => {}));
